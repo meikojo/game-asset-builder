@@ -1,0 +1,21 @@
+{
+  "clips": [
+    {"name": "idle", "fps": 30, "duration_frames": 60, "loop": true, "root_motion": false,
+     "tracks": [{"joint": "chest", "channels": ["rotation"]}, {"joint": "head", "channels": ["rotation"]}]},
+    {"name": "walk_forward", "fps": 30, "duration_frames": 30, "loop": true, "root_motion": false,
+     "tracks": [{"joint": "pelvis", "channels": ["translation", "rotation"]},
+                {"joint": "thigh_L", "channels": ["rotation"]}, {"joint": "thigh_R", "channels": ["rotation"]},
+                {"joint": "calf_L", "channels": ["rotation"]}, {"joint": "calf_R", "channels": ["rotation"]},
+                {"joint": "upper_arm_L", "channels": ["rotation"]}, {"joint": "upper_arm_R", "channels": ["rotation"]}]},
+    {"name": "run", "fps": 30, "duration_frames": 24, "loop": true, "root_motion": false, "status": "planned"},
+    {"name": "jump", "fps": 30, "duration_frames": 36, "loop": false, "root_motion": false, "status": "planned"},
+    {"name": "aim", "fps": 30, "duration_frames": 1, "loop": false, "root_motion": false, "status": "planned"},
+    {"name": "hit_react", "fps": 30, "duration_frames": 18, "loop": false, "root_motion": false, "status": "planned"}
+  ],
+  "secondary_motion": {
+    "hair_strands": "per-strand spring sway from root pivots (viewer wind slider)",
+    "bandana_tails": "6-segment chain, traveling-wave rotation",
+    "pouches_straps": "lagged bounce on pelvis/thigh pivots",
+    "note": "Walk cycle is procedural in the viewer today; baked glTF animation channels are the next export step."
+  }
+}

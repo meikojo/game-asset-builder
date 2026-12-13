@@ -1,0 +1,52 @@
+{
+  "name": "InfectedCommando_Test",
+  "source_image": "specs/hero_commando.json (variant test: same builder, new palette+pose)",
+  "notes": "Generality test for the skill: identical geometry code, different spec. Hunched spine, arms hanging forward, sickly skin, torn palette.",
+  "height_m": 1.78,
+  "build": {"muscle": 1.05, "bulk": 1.05},
+  "palette": {
+    "skin": [139, 156, 120],
+    "skin_shadow": [104, 122, 94],
+    "hair": [30, 32, 26],
+    "bandana": [122, 40, 36],
+    "vest": [66, 70, 66],
+    "vest_dark": [44, 48, 44],
+    "strap": [58, 52, 40],
+    "pants": [40, 42, 38],
+    "boot": [26, 24, 22],
+    "glove": [40, 36, 32],
+    "rifle": [96, 92, 96],
+    "rifle_dark": [44, 44, 48],
+    "glow": [150, 220, 130],
+    "metal": [130, 134, 140],
+    "dark_metal": [36, 36, 40]
+  },
+  "joints": {
+    "pelvis": [0.0, 0.96, 0.0],
+    "chest": [0.02, 1.28, 0.14],
+    "neck": [0.03, 1.42, 0.22],
+    "head": [0.04, 1.54, 0.27],
+    "shoulder_r": [-0.24, 1.38, 0.16],
+    "elbow_r": [-0.34, 1.08, 0.30],
+    "wrist_r": [-0.28, 0.84, 0.42],
+    "shoulder_l": [0.26, 1.38, 0.16],
+    "elbow_l": [0.35, 1.06, 0.28],
+    "wrist_l": [0.30, 0.82, 0.40],
+    "hip_r": [-0.12, 0.94, 0.0],
+    "knee_r": [-0.20, 0.50, 0.06],
+    "ankle_r": [-0.26, 0.11, 0.02],
+    "hip_l": [0.12, 0.94, 0.0],
+    "knee_l": [0.24, 0.50, 0.0],
+    "ankle_l": [0.30, 0.11, -0.02]
+  },
+  "rifle": {
+    "stock_end": [-0.30, 0.96, 0.42],
+    "muzzle_end": [0.48, 0.72, 0.52],
+    "length": 0.95
+  },
+  "extras": {
+    "bandana_tails_side": -1,
+    "head_radius": 0.125,
+    "head_height": 0.29
+  }
+}

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>معاينة المجسم — HeroCommando</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#14181d;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;color:#e8edf2}
+  #app{position:fixed;inset:0}
+  canvas{display:block}
+  .bar{position:fixed;top:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;z-index:10}
+  .bar button,.bar select{background:#232b33;color:#e8edf2;border:1px solid #3a4652;border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer}
+  .bar button.on{background:#2e6da4;border-color:#2e6da4}
+  .bar button:hover,.bar select:hover{background:#2e6da4}
+  .info{position:fixed;bottom:12px;right:12px;background:rgba(20,26,32,.85);border:1px solid #3a4652;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.7;z-index:10;max-width:340px}
+  .info b{color:#9fd0ff}
+  #err{position:fixed;inset:auto 12px 12px 12px;background:#5a1f1f;color:#ffd7d7;border-radius:10px;padding:12px 16px;font-size:14px;display:none;z-index:20}
+</style>
+<script type="importmap">
+{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div class="bar">
+  <select id="modelsel">
+    <option value="./HeroReplica_Per.glb">البطل — نسخة طبق الأصل (Flow refs)</option>
+    <option value="./HeroCommando_Per.glb">البطل (وضعية قتال)</option>
+    <option value="./HeroNeutral_Test.glb">البطل (وضعية محايدة + عظام)</option>
+    <option value="./HeroNeutral_Skinned.glb">البطل (مسكّن Skinning كامل)</option>
+    <option value="./InfectedCommando_Test.glb">نسخة الزومبي</option>
+  </select>
+  <button id="walk">حركة مشي</button>
+  <label style="background:#232b33;border:1px solid #3a4652;border-radius:8px;padding:8px 14px;font-size:14px;display:flex;align-items:center;gap:8px">رياح <input id="wind" type="range" min="0" max="100" value="35" style="width:110px"></label>
+  <button data-view="front">أمامي</button>
+  <button data-view="threequarter" class="on">ثلاثة أرباع</button>
+  <button data-view="side">جانبي</button>
+  <button data-view="back">خلفي</button>
+  <button id="spin" class="on">تدوير تلقائي</button>
+  <button id="wire">إطار سلكي</button>
+</div>
+<div class="info">
+  <b>اسحب</b> للتدوير • <b>عجلة الماوس</b> للزوم • <b>كليك يمين</b> للتحريك<br>
+  <span id="stats">جاري تحميل المجسم…</span>
+</div>
+<div id="err"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const app = document.getElementById('app');
+const statsEl = document.getElementById('stats');
+const errEl = document.getElementById('err');
+
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+app.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x14181d);
+scene.fog = new THREE.Fog(0x14181d, 8, 20);
+
+const camera = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 0.05, 100);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.4;
+controls.target.set(0, 0.95, 0);
+controls.addEventListener('start', () => { controls.autoRotate = false; spinBtn.classList.remove('on'); });
+
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x2a2f26, 0.9));
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(2.5, 4, 3); scene.add(key);
+const fill = new THREE.DirectionalLight(0x9fc4ff, 0.7); fill.position.set(-3, 1.5, -1); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffffff, 0.9); rim.position.set(-1.5, 2.5, -3.5); scene.add(rim);
+
+const grid = new THREE.GridHelper(6, 24, 0x3a4652, 0x262e36);
+grid.position.y = 0.001; scene.add(grid);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(1.15, 48),
+  new THREE.MeshStandardMaterial({ color:0x1b2127, roughness:1 }));
+ground.rotation.x = -Math.PI/2; scene.add(ground);
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 0.95, 64),
+  new THREE.MeshBasicMaterial({ color:0x51d88a, side:THREE.DoubleSide }));
+ring.rotation.x = -Math.PI/2; ring.position.y = 0.002; scene.add(ring);
+
+let model = null;
+let walking = false;
+const secHair = [], secTails = [], secPouch = [];
+const windSlider = document.getElementById('wind');
+const clock = new THREE.Clock();
+const loader = new GLTFLoader();
+
+// Build the bone hierarchy for segmented parts (GLB nodes are flat siblings;
+// attach children to their joint parents, preserving world transforms).
+function buildHierarchy(root){
+  const pairs = [];
+  for (const L of ['R','L']){
+    pairs.push([`Arm${L}_fore`, `Arm${L}_upper`], [`ShoulderRing${L}`, `Arm${L}_upper`], [`Glove${L}`, `Arm${L}_fore`],
+      [`Hand${L}`, `Arm${L}_fore`], [`ElbowPad${L}`, `Arm${L}_fore`], [`Delt${L}`, `Arm${L}_upper`],
+      [`Thumb${L}`, `Hand${L}`],
+      [`Leg${L}_shin`, `Leg${L}_thigh`], [`Knee${L}`, `Leg${L}_shin`], [`KneePad${L}`, `Leg${L}_shin`],
+      [`Boot${L}`, `Leg${L}_shin`], [`BootShaft${L}`, `Leg${L}_shin`], [`ThighPouch${L}`, `Leg${L}_thigh`]);
+    for (let i=0;i<4;i++) pairs.push([`Finger${L}${i}`, `Hand${L}`], [`FingerTip${L}${i}`, `Finger${L}${i}`]);
+  }
+  for (const k of [0,1]) for (let i=1;i<6;i++) pairs.push([`BandanaTail${k}Seg${i}`, `BandanaTail${k}Seg${i-1}`]);
+  root.updateMatrixWorld(true);
+  for (const [childName, parentName] of pairs){
+    const child = root.getObjectByName(childName), parent = root.getObjectByName(parentName);
+    if (child && parent && child.parent !== parent) parent.attach(child);
+  }
+  // generic micro-part attachment by name convention (laces/eyelets/treads
+  // follow the boot, seam stitches follow their leg segment, knee rivets
+  // follow the shin) — otherwise they freeze in the authored pose mid-walk
+  const rules = [
+    [/^(Lace|Eyelet|Tread)([RL])/, (m)=>`Boot${m[2]}`],
+    [/^SeamThigh([RL])/, (m)=>`Leg${m[1]}_thigh`],
+    [/^SeamShin([RL])/, (m)=>`Leg${m[1]}_shin`],
+    [/^KneeRivet([RL])/, (m)=>`Leg${m[1]}_shin`],
+  ];
+  root.updateMatrixWorld(true);
+  for (const child of [...root.children]){
+    if (!child.name) continue;
+    for (const [re, pf] of rules){
+      const m = child.name.match(re);
+      if (m){
+        const parent = root.getObjectByName(pf(m));
+        if (parent && parent !== child) parent.attach(child);
+        break;
+      }
+    }
+  }
+}
+function setRot(name, x){ const o = model && model.getObjectByName(name); if (o) o.rotation.x = x; }
+function resetPose(){
+  if (!model) return;
+  model.traverse(o=>{ o.rotation.set(0,0,0); });
+  model.position.y = 0;
+  // note: attach() baked world transforms into children; zeroing all rotations
+  // restores the authored pose because pivot nodes started unrotated.
+}
+const walkBtn = document.getElementById('walk');
+walkBtn.addEventListener('click', ()=>{
+  walking = !walking;
+  walkBtn.classList.toggle('on', walking);
+  if (!walking) resetPose();
+});
+function loadModel(url){
+  if (model){ scene.remove(model); model = null; }
+  statsEl.textContent = 'جاري تحميل المجسم…';
+  loader.load(url, (gltf)=>{
+    model = gltf.scene;
+    scene.add(model);
+    let tris = 0, parts = 0;
+    model.traverse(o => { if (o.isMesh){ parts++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count)/3; } });
+    // center horizontally on origin, feet on y=0 (GLB already authored that way)
+    const box = new THREE.Box3().setFromObject(model);
+    const c = box.getCenter(new THREE.Vector3());
+    model.position.x -= c.x; model.position.z -= c.z;
+    buildHierarchy(model);
+    walking = false; walkBtn.classList.remove('on');
+    // secondary-motion registries (hair strands/clumps, cloth tails, pouches)
+    secHair.length = 0; secTails.length = 0; secPouch.length = 0;
+    model.traverse(o=>{
+      if (!o.isMesh) return;
+      const n = o.name || '';
+      if (n.startsWith('HairStrand') || n.startsWith('HairClump')) secHair.push({o, ph: secHair.length * 1.37});
+      else if (n.startsWith('BandanaTail')) { const m = n.match(/Seg(\d)/); secTails.push({o, seg: m ? +m[1] : 0, k: n[11]}); }
+      else if (/^(Pouch|ThighPouch)/.test(n)) secPouch.push({o, ph: secPouch.length * 1.9});
+    });
+    statsEl.innerHTML = `قطع: <b>${parts}</b> • مثلثات: <b>${Math.round(tris).toLocaleString('en')}</b> • الارتفاع: <b>${(box.max.y-box.min.y).toFixed(2)} م</b>`;
+    setView('threequarter');
+  }, undefined, (e)=>{
+    errEl.style.display = 'block';
+    errEl.textContent = 'تعذر تحميل ملف المجسم: ' + url + ' — ' + e.message;
+  });
+}
+
+function setView(v){
+  const d = 3.4, y = 1.25;
+  if (v==='front') camera.position.set(0, y, d);
+  else if (v==='side') camera.position.set(d, y, 0);
+  else if (v==='back') camera.position.set(0, y, -d);
+  else camera.position.set(1.9, y+0.35, 2.7);
+  controls.target.set(0, 0.95, 0);
+  controls.update();
+  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('on', b.dataset.view===v));
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click', ()=>setView(b.dataset.view)));
+
+const spinBtn = document.getElementById('spin');
+spinBtn.addEventListener('click', ()=>{ controls.autoRotate = !controls.autoRotate; spinBtn.classList.toggle('on', controls.autoRotate); });
+const wireBtn = document.getElementById('wire');
+wireBtn.addEventListener('click', ()=>{
+  if (!model) return;
+  let on = null;
+  model.traverse(o=>{ if (o.isMesh){ const m = Array.isArray(o.material)?o.material[0]:o.material; on = !m.wireframe; } });
+  model.traverse(o=>{ if (o.isMesh){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.wireframe = on); } });
+  wireBtn.classList.toggle('on', on);
+});
+document.getElementById('modelsel').addEventListener('change', e=>loadModel(e.target.value));
+
+addEventListener('resize', ()=>{
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+window.__forge = { scene, getModel: ()=>model };  // debug/pose-test hook
+loadModel('./HeroReplica_Per.glb');
+renderer.setAnimationLoop(()=>{
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (walking && model){
+    const t = clock.elapsedTime * 4.4, s = Math.sin(t), c = Math.cos(t);
+    setRot('LegR_thigh', s * 0.55); setRot('LegL_thigh', -s * 0.55);
+    setRot('LegR_shin', 0.12 + Math.max(0, -c) * 0.9);
+    setRot('LegL_shin', 0.12 + Math.max(0, c) * 0.9);
+    setRot('ArmR_upper', -s * 0.45); setRot('ArmL_upper', s * 0.45);
+    setRot('ArmR_fore', -0.30 - Math.max(0, -s) * 0.25);
+    setRot('ArmL_fore', -0.30 - Math.max(0, s) * 0.25);
+    model.position.y = Math.abs(c) * 0.035;
+  }
+  // secondary motion: hair strands sway, bandana cloth wave, pouch bounce.
+  // Driven by wind slider + walk intensity; per-strand phase = traveling detail.
+  const wt = clock.elapsedTime, wind = windSlider.value / 100, inten = walking ? 1 : 0.35;
+  for (const s of secHair){
+    s.o.rotation.x = Math.sin(wt * 3.3 + s.ph) * 0.15 * wind * inten + Math.sin(wt * 7.1 + s.ph * 2) * 0.045 * wind;
+    s.o.rotation.z = Math.cos(wt * 2.7 + s.ph) * 0.11 * wind * inten;
+  }
+  for (const s of secTails){
+    s.o.rotation.x = Math.sin(wt * 5.2 - s.seg * 1.15 + (+s.k) * 2.1) * 0.22 * (0.25 + wind) * (walking ? 1 : 0.65);
+    s.o.rotation.z = Math.cos(wt * 4.1 - s.seg * 0.9) * 0.13 * (0.25 + wind) * (walking ? 1 : 0.65);
+  }
+  for (const s of secPouch){
+    s.o.rotation.x = Math.sin(wt * 4.6 + s.ph) * 0.06 * (walking ? 1 : 0.4) * (0.5 + wind * 0.5);
+  }
+  controls.update(); renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

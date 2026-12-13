@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PartManifestEntry",
+  "type": "object",
+  "required": ["id", "category", "parent_bone", "deformation", "source_confidence"],
+  "properties": {
+    "id": {"type": "string"},
+    "category": {"enum": ["body", "clothing", "armor", "gear", "hair", "face", "weapon"]},
+    "parent_bone": {"type": "string"},
+    "deformation": {"enum": ["skinned", "rigid"]},
+    "replaceable": {"type": "boolean"},
+    "material": {"type": "string"},
+    "triangles": {"type": "integer"},
+    "pivot": {"type": ["array", "null"]},
+    "source_confidence": {"enum": ["observed", "cross_verified", "inferred", "unknown", "user_confirmed"]}
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "draft": {
+    "target_triangles": 12000,
+    "max_texture_size": 1024,
+    "max_materials": 6,
+    "hair_mode": "mesh_clumps",
+    "hair_strand_samples": 350,
+    "subdivision": false,
+    "cloth_simulation": false,
+    "micro_scatter": false,
+    "gpu_required": false
+  },
+  "standard": {
+    "target_triangles": 35000,
+    "max_texture_size": 2048,
+    "max_materials": 10,
+    "hair_mode": "mesh_clumps+strands",
+    "hair_strand_samples": 1400,
+    "subdivision": "selective",
+    "cloth_simulation": false,
+    "micro_scatter": true,
+    "gpu_required": false
+  },
+  "high": {
+    "target_triangles": 80000,
+    "max_texture_size": 4096,
+    "max_materials": 16,
+    "hair_mode": "detailed_mesh",
+    "hair_strand_samples": 2200,
+    "subdivision": "selective",
+    "cloth_simulation": "optional",
+    "micro_scatter": true,
+    "gpu_required": false
+  }
+}

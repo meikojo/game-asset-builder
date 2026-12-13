@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+# generated builds (regenerate from specs/)
+output/
+*.obj
+*.mtl
+*_mask.png
+build_report.json
+# example proof assets are tracked on purpose:
+!examples/viewer/*.glb

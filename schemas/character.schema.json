@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CharacterSpec",
+  "type": "object",
+  "required": ["name", "joints", "palette"],
+  "properties": {
+    "name": {"type": "string"},
+    "height_m": {"type": "number", "default": 1.8},
+    "quality": {"enum": ["draft", "standard", "high"], "default": "standard"},
+    "build": {"type": "object", "properties": {"muscle": {"type": "number"}, "bulk": {"type": "number"}}},
+    "palette": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 255}, "minItems": 3, "maxItems": 3}},
+    "joints": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}},
+    "detail": {"type": "object"},
+    "weapon": {"type": "object", "properties": {"enabled": {"type": "boolean"}}},
+    "rifle": {"type": "object"},
+    "extras": {"type": "object"},
+    "assumptions": {"type": "array", "items": {"type": "object"}}
+  }
+}
