@@ -274,6 +274,18 @@ contracts only — kit images are **not** redistributed in this repo):
   `schemas/`, `.gitignore` — this folder is now the GitHub repo root
   candidate; `output/` is gitignored and regenerable from `specs/`.
 
+### Sculpt-fit pass (Phase 2.5 — sculpt on the reference, dense subdivisions)
+
+`scripts/sculpt_fit.py` densifies body/clothing parts (midpoint subdivision
+×16 per 2 iterations, ×64 at 3) and deforms each height band so the
+cross-section matches the measured front/side silhouette widths from
+`analyze_image.py` outputs (per-part fractions account for arms-in-silhouette
+at torso bands and hair at head bands; factors are smoothed over bands).
+Micro fiber displacement finishes the surface. Verified: hero_forge at
+iters=2 → 149,908 tris; iters=3 → 513,172 tris / 861 meshes / 9.2 MB.
+Use iters=2 for previews, iters=3+ for sculpt showcases; game shipping
+still wants the standard-density build + textures (see PH comparison).
+
 ## Blender route notes (Route B, when Blender is available)
 
 Use `bpy` headless equivalent ops: bevel modifier (segments 2–3, weight by
