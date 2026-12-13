@@ -404,11 +404,12 @@ def build(spec):
                 side_ax = np.cross(d, np.array([1.0, 0, 0]))
             side_ax = side_ax / np.linalg.norm(side_ax)
             hand_end = wr + d * 0.105
+            curl = det.get("finger_curl", 1.0)  # 0=extended (A-pose), 1=grip curl
             for fi, off in enumerate((-0.033, -0.011, 0.011, 0.033)):
                 p0 = hand_end + side_ax * off
                 p1 = p0 + d * 0.032
-                p2 = p0 + d * 0.052 + np.array([0, 0, 0.018])
-                p3 = p0 + d * 0.050 + np.array([0, 0, 0.040])
+                p2 = p0 + d * 0.052 + np.array([0, 0, 0.018 * curl])
+                p3 = p0 + d * (0.050 + 0.035 * (1 - curl)) + np.array([0, 0, 0.040 * curl])
                 # two-bone finger: proximal (pivot wrist) + tip (pivot knuckle)
                 add(loft(f"Finger{side_name}{fi}", [p0, p1, p2],
                          [(0.0115, 0.0105), (0.0105, 0.0095), (0.0095, 0.0085)], skin, radial=8, cap_extend=0.3),
@@ -536,6 +537,32 @@ def build(spec):
         mvb = bevel_box(f"MolleVB{vi}", (0.018, 0.11, 0.012), P(spec, "strap"),
                         center=tuple(chest + np.array([vx, -0.05, -0.218])), euler=(8, 0, 0), seg=1, subdiv=0, inflate=1.03)
         add(mvb, "strap", rough=0.85)
+    # backpack (exploded-board reference): pack body + lid + front pocket +
+    # side pouches + emissive strip; rigid to chest
+    if spec.get("extras", {}).get("backpack"):
+        pack = bevel_box("Backpack", (0.30, 0.38, 0.14), P(spec, "strap"),
+                         center=tuple(chest + np.array([0, -0.04, -0.275])), euler=(4, 0, 0), seg=3, subdiv=1, inflate=1.05)
+        add(pack, "strap", rough=0.85, pivot=chest)
+        lid = bevel_box("BackpackLid", (0.28, 0.10, 0.15), P(spec, "vest_dark"),
+                        center=tuple(chest + np.array([0, 0.17, -0.275])), euler=(4, 0, 0), seg=2, subdiv=1, inflate=1.05)
+        add(lid, "vest_dark", rough=0.6, pivot=chest)
+        pocket = bevel_box("BackpackPocket", (0.20, 0.18, 0.05), P(spec, "vest_dark"),
+                           center=tuple(chest + np.array([0, -0.10, -0.355])), euler=(4, 0, 0), seg=2, subdiv=1, inflate=1.05)
+        add(pocket, "vest_dark", rough=0.6, pivot=chest)
+        strip = bevel_box("BackpackGlow", (0.055, 0.16, 0.016), P(spec, "glow_blue") if "glow_blue" in spec["palette"] else P(spec, "glow"),
+                          center=tuple(chest + np.array([0, -0.02, -0.385])), euler=(4, 0, 0), seg=1, subdiv=0, inflate=1.0)
+        add(strip, "glow_blue" if "glow_blue" in spec["palette"] else "glow", rough=0.3, metal=0.0,
+            emissive=P(spec, "glow_blue") if "glow_blue" in spec["palette"] else P(spec, "glow"), pivot=chest)
+        for sgn2, nm in ((-1, "BackpackPouchR"), (1, "BackpackPouchL")):
+            bp = bevel_box(nm, (0.07, 0.16, 0.12), P(spec, "strap"),
+                           center=tuple(chest + np.array([sgn2 * 0.20, -0.08, -0.275])), euler=(4, 0, sgn2 * 3), seg=2, subdiv=1, inflate=1.06)
+            add(bp, "strap", rough=0.85, pivot=chest)
+    # chest glow accents (small emissive strips on the vest front sides)
+    if spec.get("extras", {}).get("chest_glow") and "glow_blue" in spec["palette"]:
+        for sgn2, nm in ((-1, "ChestGlowR"), (1, "ChestGlowL")):
+            cg = bevel_box(nm, (0.05, 0.014, 0.012), P(spec, "glow_blue"),
+                           center=tuple(chest + np.array([sgn2 * 0.185, 0.03, 0.205])), euler=(-8, -sgn2 * 20, 0), seg=1, subdiv=0, inflate=1.0)
+            add(cg, "glow_blue", rough=0.3, metal=0.0, emissive=P(spec, "glow_blue"))
     collar = loft("Collar", [chest + np.array([0, 0.08, 0]), chest + np.array([0, 0.14, 0])],
                   [(0.21 * bulk, 0.150 * bulk), (0.185 * bulk, 0.132 * bulk)], P(spec, "strap"), radial=16,
                   arc=(math.radians(125), math.radians(415)), cap_start=False, cap_end=False)
