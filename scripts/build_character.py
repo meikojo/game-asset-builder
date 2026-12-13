@@ -121,6 +121,7 @@ def build(spec):
     det = spec.get("detail", {})  # early: hair/face sections read it too
     quality = spec.get("quality", "standard")  # draft|standard|high (see config/quality_profiles.json)
     scatter_on = quality != "draft"  # micro-detail scatter off at draft budget
+    _anat_face = det.get("face") == "anatomical"  # full anatomical face stack (eyes/nose/mouth/teeth/tongue)
     parts = []  # (mesh, material, mtl_def)
 
     def add(mesh, mat, rgb=None, rough=0.65, metal=0.05, emissive=None, pivot=None):
@@ -193,26 +194,138 @@ def build(spec):
     head_path = [hc + np.array([0, -hh / 2 + hh * t, zz]) for t, (rr, zz) in
                  enumerate([p[0] for p in prof])] if False else [hc + np.array([0, -hh / 2 + hh * (i / (len(prof) - 1)), prof[i][1]]) for i in range(len(prof))]
     head_r = [(hr * rr, hr * rr * 0.92) for rr, _ in prof]
-    add(loft("Head", head_path, head_r, skin, radial=18), "skin", rough=0.6)
-    # ears
+    _head_bulges = None
+    if _anat_face:
+        _head_bulges = [
+            [],
+            [(4.01, 0.6, 0.12), (5.32, 0.6, 0.12)],
+            [(4.01, 0.55, 0.12), (5.32, 0.55, 0.12)],
+            [(1.22, 0.5, 0.06), (1.92, 0.5, 0.06)],
+            [(0.61, 0.5, 0.12), (2.53, 0.5, 0.12)],
+            [(0.61, 0.55, 0.12), (2.53, 0.55, 0.12)],
+            [],
+            [(1.57, 0.6, 0.08), (0.0, 0.6, 0.05), (3.14, 0.6, 0.05)],
+            [(0.0, 0.55, 0.05), (3.14, 0.55, 0.05)],
+            [], [],
+        ]
+    add(loft("Head", head_path, head_r, skin, radial=18, angle_bulges=_head_bulges), "skin", rough=0.6)
+    # ===== anatomical face stack (detail.face == "anatomical") =====
+    # Layered eyes (lid shells / sclera / limbal / iris / pupil / catchlight /
+    # lash line / caruncle), sculpted nose, complete mouth (cavity, tooth
+    # rows, tongue, lips), detailed ears, nasolabial folds — after the
+    # procedural-face prior art in references/research.md.
+    if _anat_face:
+        def _pal(k, fb):
+            return P(spec, k) if k in spec["palette"] else fb
+
+        def _addpart(mesh, matname, rgb, rough=0.55, metal=0.0, emissive=None):
+            add(mesh, matname, rgb=rgb, rough=rough, metal=metal, emissive=emissive)
+
+        for sgn, nm in ((-1, "R"), (1, "L")):
+            ec = hc + np.array([sgn * hr * 0.38, hh * 0.02, hr * 0.80])
+            _addpart(sphere(f"EyeBall{nm}", tuple(ec), (0.021, 0.021, 0.021), _pal("sclera", [242, 240, 235]), 14, 10),
+                     "sclera", _pal("sclera", [242, 240, 235]), rough=0.25)
+            _addpart(sphere(f"Limbal{nm}", tuple(ec + np.array([0, 0, 0.015])), (0.0125, 0.0125, 0.006), _pal("limbal", [38, 30, 26]), 12, 8),
+                     "limbal", _pal("limbal", [38, 30, 26]), rough=0.3)
+            gaze = np.array([-sgn * 0.0035, -0.001, 0.018])
+            _addpart(sphere(f"Iris{nm}", tuple(ec + gaze), (0.0105, 0.0105, 0.005), _pal("iris", [74, 112, 158]), 12, 8),
+                     "iris", _pal("iris", [74, 112, 158]), rough=0.25)
+            _addpart(sphere(f"Pupil{nm}", tuple(ec + gaze + np.array([0, 0, 0.0045])), (0.0052, 0.0052, 0.003), _pal("pupil", [16, 14, 16]), 10, 6),
+                     "pupil", _pal("pupil", [16, 14, 16]), rough=0.2)
+            _addpart(sphere(f"Catch{nm}", tuple(ec + gaze + np.array([0.004, 0.004, 0.007])), (0.0026, 0.0026, 0.002), [255, 255, 255], 6, 4),
+                     "catchlight", [255, 255, 255], rough=0.2, emissive=[255, 255, 255])
+            add(sphere(f"LidUpper{nm}", tuple(ec + np.array([0, 0.010, -0.004])), (0.0235, 0.019, 0.020), skin, 14, 10), "skin")
+            add(sphere(f"LidLower{nm}", tuple(ec + np.array([0, -0.011, -0.004])), (0.022, 0.016, 0.019), skin, 14, 10), "skin")
+            lash_pts = [ec + np.array([math.sin(a) * 0.0215, 0.0095 + 0.003 * math.cos(a * 1.4), math.cos(a) * 0.0195])
+                        for a in np.linspace(-1.15, 1.15, 6)]
+            add(loft(f"Lash{nm}", lash_pts, [(0.0026, 0.0020)] * 6, P(spec, "hair"), radial=6, cap_extend=0.5), "hair", rough=0.9)
+            _addpart(sphere(f"Caruncle{nm}", tuple(ec + np.array([-sgn * 0.019, -0.002, 0.012])), (0.005, 0.004, 0.004), _pal("tongue", [178, 98, 106]), 8, 6),
+                     "tongue", _pal("tongue", [178, 98, 106]), rough=0.5)
+            brow_pts = [hc + np.array([sgn * hr * 0.38 - sgn * 0.026, hh * 0.075, hr * 0.86]),
+                        hc + np.array([sgn * hr * 0.38, hh * 0.098, hr * 0.91]),
+                        hc + np.array([sgn * hr * 0.38 + sgn * 0.026, hh * 0.078, hr * 0.85])]
+            add(loft(f"Brow{nm}", brow_pts, [(0.005, 0.004), (0.007, 0.005), (0.004, 0.003)], P(spec, "hair"), radial=8, cap_extend=0.4), "hair", rough=0.9)
+            for bi, bp in enumerate(brow_pts):
+                add(loft(f"BrowHair{nm}{bi}", [bp, bp + np.array([sgn * 0.004, 0.012, 0.004])],
+                         [(0.0022, 0.0016), (0.0008, 0.0006)], P(spec, "hair"), radial=5, cap_extend=0.4), "hair", rough=0.9)
+        # sculpted nose: bridge -> tip -> alars -> nostrils -> columella/sill
+        add(loft("NoseBridgeA", [hc + np.array([0, hh * 0.16, hr * 0.86]), hc + np.array([0, hh * 0.04, hr * 0.97]),
+                                 hc + np.array([0, -hh * 0.10, hr * 1.0])],
+                 [(0.012, 0.011), (0.014, 0.012), (0.017, 0.014)], skin, radial=10, cap_extend=0.3), "skin")
+        add(sphere("NoseTipA", tuple(hc + np.array([0, -hh * 0.16, hr * 0.97])), (0.019, 0.017, 0.018), skin, 12, 8), "skin")
+        for sgn, nm in ((-1, "R"), (1, "L")):
+            add(sphere(f"NoseAlar{nm}", tuple(hc + np.array([sgn * 0.017, -hh * 0.19, hr * 0.90])), (0.013, 0.010, 0.012), skin, 10, 8), "skin")
+            add(sphere(f"Nostril{nm}", tuple(hc + np.array([sgn * 0.011, -hh * 0.215, hr * 0.88])), (0.0075, 0.0038, 0.006), skin_sh, 8, 6), "skin_shadow")
+        add(sphere("Columella", tuple(hc + np.array([0, -hh * 0.20, hr * 0.93])), (0.008, 0.012, 0.008), skin, 8, 6), "skin")
+        add(sphere("NoseSill", tuple(hc + np.array([0, -hh * 0.215, hr * 0.84])), (0.026, 0.011, 0.014), skin_sh, 10, 6), "skin_shadow")
+        # complete mouth: dark cavity, tongue, individual teeth rows, lips
+        mc = hc + np.array([0, -hh * 0.30, hr * 0.84])
+        _addpart(sphere("MouthCavity", tuple(mc + np.array([0, -0.002, 0.004])), (0.033, 0.015, 0.018), _pal("mouth_dark", [42, 18, 20]), 12, 8),
+                 "mouth_dark", _pal("mouth_dark", [42, 18, 20]), rough=0.9)
+        _mouth_open = det.get("mouth_open", 0.0)  # 0=closed lips .. 1=gap showing teeth+tongue
+        _addpart(sphere("Tongue", tuple(mc + np.array([0, -0.007 - 0.002 * _mouth_open, 0.012 + 0.007 * _mouth_open])), (0.024, 0.009, 0.027), _pal("tongue", [180, 98, 106]), 12, 8),
+                 "tongue", _pal("tongue", [180, 98, 106]), rough=0.45)
+        for ti in range(8):
+            tx = -0.0245 + ti * 0.007
+            tooth = bevel_box(f"ToothUp{ti}", (0.0062, 0.011, 0.004), _pal("teeth", [238, 235, 224]),
+                              center=tuple(np.array([tx, mc[1] + 0.0075 + 0.004 * _mouth_open, mc[2] + 0.016 + 0.004 * _mouth_open - 5.5 * tx * tx])), seg=1, subdiv=0, inflate=1.0)
+            _addpart(tooth, "teeth", _pal("teeth", [238, 235, 224]), rough=0.35)
+        for ti in range(6):
+            tx = -0.0175 + ti * 0.007
+            tooth = bevel_box(f"ToothLow{ti}", (0.0058, 0.008, 0.004), _pal("teeth", [238, 235, 224]),
+                              center=tuple(np.array([tx, mc[1] - 0.008 - 0.004 * _mouth_open, mc[2] + 0.010 + 0.004 * _mouth_open - 5.5 * tx * tx])), seg=1, subdiv=0, inflate=1.0)
+            _addpart(tooth, "teeth", _pal("teeth", [238, 235, 224]), rough=0.35)
+
+        def _lip_pts(y0, dip):
+            pts = []
+            for k in range(7):
+                lx = -0.028 + k * (0.056 / 6)
+                pts.append(np.array([lx, mc[1] + y0 - dip * math.exp(-(lx / 0.008) ** 2), mc[2] + 0.019 - 9.0 * lx * lx]))
+            return pts
+
+        _addpart(loft("LipUpper", _lip_pts(0.0115 + 0.005 * _mouth_open, 0.0032), [(0.0062, 0.0048)] * 7, _pal("lips", [172, 96, 100]), radial=8, cap_extend=0.4),
+                 "lips", _pal("lips", [172, 96, 100]), rough=0.45)
+        _addpart(loft("LipLower", _lip_pts(-0.0115 - 0.005 * _mouth_open, 0.0), [(0.0075, 0.0055)] * 7, _pal("lips", [172, 96, 100]), radial=8, cap_extend=0.4),
+                 "lips", _pal("lips", [172, 96, 100]), rough=0.45)
+        # jaw/chin masses + nasolabial folds + detailed ears
+        add(sphere("JawA", tuple(hc + np.array([0, -hh * 0.34, -hr * 0.04])), (hr * 0.84, hh * 0.17, hr * 0.74), skin, 14, 10), "skin")
+        add(sphere("ChinA", tuple(hc + np.array([0, -hh * 0.44, hr * 0.50])), (0.030, 0.026, 0.028), skin, 10, 8), "skin")
+        for sgn, nm in ((-1, "R"), (1, "L")):
+            add(loft(f"Nasolabial{nm}", [hc + np.array([sgn * 0.020, -hh * 0.20, hr * 0.86]),
+                                        hc + np.array([sgn * 0.030, -hh * 0.26, hr * 0.84]),
+                                        hc + np.array([sgn * 0.027, -hh * 0.30, hr * 0.82])],
+                     [(0.0024, 0.0018)] * 3, skin_sh, radial=6, cap_extend=0.4), "skin_shadow")
+            ec2 = hc + np.array([sgn * hr * 0.99, -hh * 0.02, -hr * 0.05])
+            helix_pts = [ec2 + np.array([sgn * 0.008, math.sin(a) * 0.030, math.cos(a) * 0.024])
+                         for a in np.linspace(-1.9, 1.9, 8)]
+            add(loft(f"EarHelix{nm}", helix_pts, [(0.0045, 0.0038)] * 8, skin, radial=6, cap_extend=0.4), "skin")
+            add(sphere(f"EarLobe{nm}", tuple(ec2 + np.array([sgn * 0.004, -0.030, 0.0])), (0.010, 0.014, 0.009), skin, 10, 8), "skin")
+            add(sphere(f"EarInner{nm}", tuple(ec2 + np.array([sgn * 0.010, -0.002, 0.008])), (0.006, 0.013, 0.010), skin_sh, 8, 6), "skin_shadow")
+
+    # ears (legacy simple version; anatomical ears live in the face block above)
     for sgn, nm in ((-1, "EarR"), (1, "EarL")):
-        add(sphere(nm, tuple(hc + np.array([sgn * hr * 0.98, -0.01, 0.0])), (0.014, 0.028, 0.020), skin, 10, 8), "skin")
+        if not _anat_face:
+            add(sphere(nm, tuple(hc + np.array([sgn * hr * 0.98, -0.01, 0.0])), (0.014, 0.028, 0.020), skin, 10, 8), "skin")
     # nose stack along rule-of-thirds landmarks (bridge -> tip -> base),
     # cheekbones / brow ridge / jaw / chin masses (prior-art face stack)
     # (nose bridge loft removed: protruded like a snout in 3/4 view)
-    add(sphere("Nose", tuple(hc + np.array([0, -hh * 0.16, hr * 0.92])), (0.017, 0.016, 0.016), skin, 10, 8), "skin")
-    add(sphere("NoseBase", tuple(hc + np.array([0, -hh * 0.21, hr * 0.84])), (0.027, 0.013, 0.016), skin_sh, 10, 8), "skin_shadow")
+    if not _anat_face:
+        add(sphere("Nose", tuple(hc + np.array([0, -hh * 0.16, hr * 0.92])), (0.017, 0.016, 0.016), skin, 10, 8), "skin")
+        add(sphere("NoseBase", tuple(hc + np.array([0, -hh * 0.21, hr * 0.84])), (0.027, 0.013, 0.016), skin_sh, 10, 8), "skin_shadow")
     # brow ridge + jaw/chin masses only — cheek/lip micro-lumps removed:
     # at game distance they read as noise lumps, not anatomy
     # (brow ridge sphere removed: lump under the bandana; brow boxes carry it)
-    add(sphere("Jaw", tuple(hc + np.array([0, -hh * 0.34, -hr * 0.04])), (hr * 0.80, hh * 0.17, hr * 0.72), skin, 14, 10), "skin")
-    add(sphere("Chin", tuple(hc + np.array([0, -hh * 0.44, hr * 0.50])), (0.030, 0.026, 0.028), skin, 10, 8), "skin")
-    # mouth line + trapezius slopes (detail pass)
-    add(bevel_box("Mouth", (0.045, 0.009, 0.010), skin_sh,
-                  center=tuple(hc + np.array([0, -hh * 0.30, hr * 0.88])), seg=2, subdiv=1, inflate=1.03), "skin_shadow")
+    if not _anat_face:
+        add(sphere("Jaw", tuple(hc + np.array([0, -hh * 0.34, -hr * 0.04])), (hr * 0.80, hh * 0.17, hr * 0.72), skin, 14, 10), "skin")
+        add(sphere("Chin", tuple(hc + np.array([0, -hh * 0.44, hr * 0.50])), (0.030, 0.026, 0.028), skin, 10, 8), "skin")
+        # mouth line (legacy simple face only)
+        add(bevel_box("Mouth", (0.045, 0.009, 0.010), skin_sh,
+                      center=tuple(hc + np.array([0, -hh * 0.30, hr * 0.88])), seg=2, subdiv=1, inflate=1.03), "skin_shadow")
     # (trapezius lumps removed: they read as collar bumps at game distance)
     # eyes + brows (stylized dark inserts) -- eyes sit ~55% up the head loft
     for sgn, nm in ((-1, "EyeR"), (1, "EyeL")):
+        if _anat_face:
+            continue
         add(sphere(nm, tuple(hc + np.array([sgn * hr * 0.38, hh * 0.02, hr * 0.88])), (0.017, 0.010, 0.010), P(spec, "hair"), 8, 6), "hair")
         brow = bevel_box("Brow" + nm[-1], (0.054, 0.010, 0.012), P(spec, "hair"),
                          center=tuple(hc + np.array([sgn * hr * 0.38, hh * 0.02 + 0.030, hr * 0.90])),
@@ -295,10 +408,14 @@ def build(spec):
                 L = 0.045 + rng.uniform(0, 0.015)
             else:
                 L = 0.07 + rng.uniform(0, 0.025)
-            # flow direction: mostly along scalp sweeping back+up, slight out
-            flow = np.array([dvec[0] * 0.50, dvec[1] * 0.55 + 0.12, dvec[2] * 0.50 - 0.42])
+            # flow direction: along scalp sweeping back; side strands hug
+            # downward (never stick straight out sideways past the silhouette)
+            if abs(dx) > 0.55 and dy < 0.55:
+                flow = np.array([dvec[0] * 0.22, -0.38, dvec[2] * 0.30 - 0.30])
+            else:
+                flow = np.array([dvec[0] * 0.50, dvec[1] * 0.55 + 0.12, dvec[2] * 0.50 - 0.42])
             flow = flow / np.linalg.norm(flow)
-            droop = np.array([0.0, -0.022 if dz < -0.3 else -0.006, 0.0])
+            droop = np.array([0.0, -0.030 if dz < -0.3 else -0.006, 0.0])
             sway = np.array([rng.uniform(-0.005, 0.005), 0, rng.uniform(-0.004, 0.001)])
             pts = [base, base + flow * L * 0.55 + sway, base + flow * L + droop + sway * 2]
             radii = [(0.0042, 0.0030), (0.0032, 0.0022), (0.0012, 0.0009)]
@@ -322,8 +439,10 @@ def build(spec):
             capr = 1.02 * math.sqrt(max(0.0, 1.0 - cap_dy ** 2))
             rr = max(rr, capr * 1.05)
         band_r.append((hr * rr, hr * rr * 0.99))
+    if not spec.get("extras", {}).get("bandana", True):
+        band_r = [(0.001, 0.001)] * 3  # bandana off: shrink the band away
     add(loft("Bandana", band_path, band_r, P(spec, "bandana"), radial=20, cap_start=False, cap_end=False), "bandana", rough=0.75)
-    for k, (dy, sway) in enumerate([(0.02, 0.16), (-0.05, 0.10)]):
+    for k, (dy, sway) in enumerate(([(0.02, 0.16), (-0.05, 0.10)] if spec.get("extras", {}).get("bandana", True) else [])):
         # segmented cloth tail: 6 chained segments, pivot at each joint so
         # secondary motion propagates as a traveling wave (viewer)
         start = hc + np.array([side * hr * 0.9, dy, -hr * 0.55])

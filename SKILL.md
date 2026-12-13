@@ -235,6 +235,16 @@ basemeshweb — see research.md) and encoded their techniques:
   eye-line/brow/hairline): nose bridge+tip+base, cheekbones, brow
   ridge, jaw, chin, upper/lower lips — subtle same-skin masses, shading
   defines them. Multi-layer eyes + ARKit-style channels are next steps.
+- **Anatomical face mode** (`detail.face="anatomical"`, proven on the
+  from-scratch `scout_new.json` character): layered eyes (lid shells,
+  sclera sphere, limbal disc, domed iris, pupil, catchlight, lash line,
+  caruncle), sculpted nose (bridge/tip/alars/nostrils/columella/sill),
+  complete mouth (dark cavity, individual upper/lower tooth boxes,
+  tongue, cupid-bow upper lip + fuller lower lip tubes, gated by
+  `detail.mouth_open`), detailed ears (helix tube + lobe + inner
+  cartilage), nasolabial folds, brow masses with hair spikes, and
+  head-loft angle bulges (cheekbones/brow/jaw angles). Verified by
+  viewer face close-up shoot.
 - **Hair clumps**: tapered swept tufts over the crown (chunky stylized
   strands, MLBB-like silhouettes) over a profile-following shell.
 - **Cloth wrinkles**: deterministic sine displacement along normals on

@@ -23,6 +23,8 @@
 <div id="app"></div>
 <div class="bar">
   <select id="modelsel">
+    <option value="./ScoutNew_Per.glb">الشخصية الجديدة (وش تشريحي كامل)</option>
+    <option value="./ScoutNew_Per_Skinned.glb">الشخصية الجديدة (مسكّنة)</option>
     <option value="./HeroForge_Per.glb">البطل الجديد (Character Forge board)</option>
     <option value="./HeroForge_Sculpt.glb">البطل الجديد (منحوت Sculpt-Fit)</option>
     <option value="./HeroForge_Per_Skinned.glb">البطل الجديد (مسكّن)</option>
@@ -212,7 +214,7 @@ addEventListener('resize', ()=>{
   renderer.setSize(innerWidth, innerHeight);
 });
 
-window.__forge = { scene, getModel: ()=>model };  // debug/pose-test hook
+window.__forge = { scene, camera, controls, getModel: ()=>model };  // debug/pose-test hook
 loadModel('./HeroForge_Per.glb');
 renderer.setAnimationLoop(()=>{
   const dt = Math.min(clock.getDelta(), 0.05);
