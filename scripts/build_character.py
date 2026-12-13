@@ -199,24 +199,21 @@ def build(spec):
         add(sphere(nm, tuple(hc + np.array([sgn * hr * 0.98, -0.01, 0.0])), (0.014, 0.028, 0.020), skin, 10, 8), "skin")
     # nose stack along rule-of-thirds landmarks (bridge -> tip -> base),
     # cheekbones / brow ridge / jaw / chin masses (prior-art face stack)
-    add(loft("NoseBridge", [hc + np.array([0, hh * 0.14, hr * 0.88]), hc + np.array([0, hh * 0.02, hr * 0.97]),
-                            hc + np.array([0, -hh * 0.13, hr * 1.0])],
-             [(0.013, 0.011), (0.015, 0.013), (0.018, 0.015)], skin, radial=10, cap_extend=0.3), "skin")
-    add(sphere("Nose", tuple(hc + np.array([0, -hh * 0.16, hr * 0.97])), (0.020, 0.018, 0.020), skin, 10, 8), "skin")
-    add(sphere("NoseBase", tuple(hc + np.array([0, -hh * 0.21, hr * 0.85])), (0.030, 0.014, 0.018), skin_sh, 10, 8), "skin_shadow")
-    for sgn, nm in ((-1, "CheekR"), (1, "CheekL")):
-        add(sphere(nm, tuple(hc + np.array([sgn * hr * 0.62, -hh * 0.08, hr * 0.58])), (0.036, 0.030, 0.030), skin, 10, 8), "skin")
-    add(sphere("BrowRidge", tuple(hc + np.array([0, hh * 0.15, hr * 0.80])), (hr * 0.82, 0.026, 0.028), skin, 14, 8), "skin")
+    add(loft("NoseBridge", [hc + np.array([0, hh * 0.14, hr * 0.88]), hc + np.array([0, hh * 0.02, hr * 0.95]),
+                            hc + np.array([0, -hh * 0.13, hr * 0.97])],
+             [(0.011, 0.010), (0.013, 0.011), (0.016, 0.013)], skin, radial=10, cap_extend=0.3), "skin")
+    add(sphere("Nose", tuple(hc + np.array([0, -hh * 0.16, hr * 0.94])), (0.017, 0.016, 0.017), skin, 10, 8), "skin")
+    add(sphere("NoseBase", tuple(hc + np.array([0, -hh * 0.21, hr * 0.84])), (0.027, 0.013, 0.016), skin_sh, 10, 8), "skin_shadow")
+    # brow ridge + jaw/chin masses only — cheek/lip micro-lumps removed:
+    # at game distance they read as noise lumps, not anatomy
+    add(sphere("BrowRidge", tuple(hc + np.array([0, hh * 0.15, hr * 0.78])), (hr * 0.70, 0.020, 0.022), skin, 14, 8), "skin")
     add(sphere("Jaw", tuple(hc + np.array([0, -hh * 0.34, -hr * 0.04])), (hr * 0.80, hh * 0.17, hr * 0.72), skin, 14, 10), "skin")
     add(sphere("Chin", tuple(hc + np.array([0, -hh * 0.44, hr * 0.50])), (0.030, 0.026, 0.028), skin, 10, 8), "skin")
-    # lips (upper/lower) at the mouth landmark
-    add(sphere("LipUpper", tuple(hc + np.array([0, -hh * 0.27, hr * 0.88])), (0.027, 0.009, 0.013), skin_sh, 10, 6), "skin_shadow")
-    add(sphere("LipLower", tuple(hc + np.array([0, -hh * 0.325, hr * 0.86])), (0.024, 0.010, 0.013), skin_sh, 10, 6), "skin_shadow")
     # mouth line + trapezius slopes (detail pass)
     add(bevel_box("Mouth", (0.045, 0.009, 0.010), skin_sh,
                   center=tuple(hc + np.array([0, -hh * 0.30, hr * 0.88])), seg=2, subdiv=1, inflate=1.03), "skin_shadow")
     for sgn, nm in ((-1, "TrapR"), (1, "TrapL")):
-        add(sphere(nm, tuple(neck + np.array([sgn * 0.095, -0.03, -0.01])), (0.075, 0.055, 0.065), skin, 12, 8), "skin")
+        add(sphere(nm, tuple(neck + np.array([sgn * 0.082, -0.045, -0.012])), (0.060, 0.042, 0.050), skin, 12, 8), "skin")
     # eyes + brows (stylized dark inserts) -- eyes sit ~55% up the head loft
     for sgn, nm in ((-1, "EyeR"), (1, "EyeL")):
         add(sphere(nm, tuple(hc + np.array([sgn * hr * 0.38, hh * 0.02, hr * 0.88])), (0.017, 0.010, 0.010), P(spec, "hair"), 8, 6), "hair")
@@ -247,10 +244,10 @@ def build(spec):
         rr = head_rr_at(yo) * 1.06 + 0.004
         hair_r.append((hr * rr, hr * rr * 0.97))
     add(loft("Hair", hair_path, hair_r, P(spec, "hair"), radial=18,
-             arc=(math.radians(108), math.radians(432)), cap_start=False, cap_end=False),
+             arc=(math.radians(95), math.radians(445)), cap_start=False, cap_end=False),
         "hair", rough=0.85)
-    add(sphere("HairTop", tuple(hc + np.array([0, hh * 0.38, -hr * 0.18])),
-               (hr * 0.98, hh * 0.30, hr * 0.92), P(spec, "hair"), 16, 10), "hair", rough=0.85)
+    add(sphere("HairTop", tuple(hc + np.array([0, hh * 0.34, -hr * 0.05])),
+               (hr * 1.02, hh * 0.34, hr * 0.98), P(spec, "hair"), 16, 10), "hair", rough=0.85)
     # hair clumps: tapered swept tufts over crown/back/sides (chunky
     # stylized strands; bases above the bandana top so they never cross it)
     clump_dirs = [(-0.7, 0.75, -0.2), (-0.35, 1.0, -0.35), (0.05, 1.05, -0.2), (0.45, 0.95, -0.4),
@@ -300,7 +297,7 @@ def build(spec):
             else:
                 L = 0.075 + rng.uniform(0, 0.03)
             # flow direction: mostly along scalp sweeping back+up, slight out
-            flow = np.array([dvec[0] * 0.50, dvec[1] * 0.55 + 0.30, dvec[2] * 0.50 - 0.42])
+            flow = np.array([dvec[0] * 0.50, dvec[1] * 0.55 + 0.12, dvec[2] * 0.50 - 0.42])
             flow = flow / np.linalg.norm(flow)
             droop = np.array([0.0, -0.022 if dz < -0.3 else -0.006, 0.0])
             sway = np.array([rng.uniform(-0.005, 0.005), 0, rng.uniform(-0.004, 0.001)])
@@ -321,9 +318,9 @@ def build(spec):
         y_off = hh * 0.30 + dy
         rr = head_rr_at(y_off) * 1.14
         # crown cap (HairTop sphere) surface at this height, if inside it
-        cap_dy = (y_off - hh * 0.38) / (hh * 0.30)
+        cap_dy = (y_off - hh * 0.34) / (hh * 0.34)
         if abs(cap_dy) < 1.0:
-            capr = 0.98 * math.sqrt(max(0.0, 1.0 - cap_dy ** 2))
+            capr = 1.02 * math.sqrt(max(0.0, 1.0 - cap_dy ** 2))
             rr = max(rr, capr * 1.05)
         band_r.append((hr * rr, hr * rr * 0.99))
     add(loft("Bandana", band_path, band_r, P(spec, "bandana"), radial=20, cap_start=False, cap_end=False), "bandana", rough=0.75)
@@ -374,7 +371,7 @@ def build(spec):
         # shoulder ring: profile-following collar blending deltoid into torso
         # (the armhole loop seen in retopo tutorials, as a lofted band)
         add(seg_limb(f"ShoulderRing{side_name}", sh - (el - sh) * 0.10, sh + (el - sh) * 0.18,
-                     arm_r0 * 1.30, arm_r0 * 1.12, skin, bulge=0.06, bulge_center=0.4),
+                     arm_r0 * 1.18, arm_r0 * 1.08, skin, bulge=0.06, bulge_center=0.4),
             "skin", pivot=sh)
         add(seg_limb(f"Arm{side_name}_fore", el, wr, fore_r * 1.02, 0.046 * muscle, skin, bulge=0.18, bulge_center=0.30,
                      front_bulge=0.18, back_bulge=0.10, front_offset=0.010),
@@ -383,9 +380,10 @@ def build(spec):
         # elbow pad behind the joint (follows forearm pivot)
         add(sphere(f"ElbowPad{side_name}", tuple(el - d * 0.005 + np.array([0, 0, -0.038])),
                    (0.052, 0.058, 0.030), P(spec, "glove"), 10, 8), "glove", rough=0.8, pivot=el)
-        # deltoid cap (follows upper-arm pivot)
-        add(sphere(f"Delt{side_name}", tuple(sh + np.array([0, -0.015, 0])),
-                   (0.072 * muscle, 0.080 * muscle, 0.072 * muscle), skin, 14, 10), "skin", pivot=sh)
+        # deltoid cap: seated along the upper arm (not floating on the joint)
+        # so shoulder -> arm reads as one mass, not a ball on a tube
+        add(sphere(f"Delt{side_name}", tuple(sh + (el - sh) * 0.14 + np.array([0, -0.01, 0])),
+                   (0.064 * muscle, 0.072 * muscle, 0.064 * muscle), skin, 14, 10), "skin", pivot=sh)
         # glove cuff on forearm end (fingerless: fingers stay skin)
         gpts = [wr - d * 0.07, wr - d * 0.02, wr + d * 0.03, wr + d * 0.07]
         grat = [(0.056 * muscle, 0.052 * muscle), (0.064 * muscle, 0.060 * muscle),
@@ -489,23 +487,58 @@ def build(spec):
                   angle_bulges=[[], [(1.13, 0.55, 0.10), (2.01, 0.55, 0.10)],
                                 [(1.13, 0.55, 0.12), (2.01, 0.55, 0.12)], [(math.pi / 2, 0.5, 0.05)]])
     add(wrinkle(vest_m, 0.0011, 36.0, seed=0.7), "vest", rough=0.45, metal=0.35)
-    # chest front plates: 3 stacked segments per side + edge trim + rivets
-    # + stitched perimeter (segmented armor, MLBB-style layered plates)
+    # chest front plates: CURVED shell plates following the torso ellipse
+    # (double-walled arc shells with rim thickness), not flat boxes stuck on.
+    def plate_shell(nm, a0, a1):
+        rings_c = [vest_path[1], vest_path[1] + (vest_path[2] - vest_path[1]) * 0.5,
+                   vest_path[2], vest_path[3]]
+        rings_r = [vest_r[1], ((vest_r[1][0] + vest_r[2][0]) / 2, (vest_r[1][1] + vest_r[2][1]) / 2),
+                   vest_r[2], vest_r[3]]
+        steps = 8
+        m = Mesh(nm)
+        grids = []
+        for scale in (1.06, 1.0):  # outer, inner
+            grid = []
+            for C, (rx, rz) in zip(rings_c, rings_r):
+                row = []
+                for s in range(steps + 1):
+                    a = a0 + (a1 - a0) * s / steps
+                    row.append(m.add_vert(C + np.array([math.cos(a) * rx * scale, 0, math.sin(a) * rz * scale]),
+                                          P(spec, "vest_dark"), (s / steps, 0)))
+                grid.append(row)
+            grids.append(grid)
+        for ri in range(len(rings_c) - 1):
+            for s in range(steps):
+                a, b = grids[0][ri][s], grids[0][ri][s + 1]
+                c, d = grids[0][ri + 1][s + 1], grids[0][ri + 1][s]
+                m.quads.append((a, d, c, b))
+                a2, b2 = grids[1][ri][s], grids[1][ri][s + 1]
+                c2, d2 = grids[1][ri + 1][s + 1], grids[1][ri + 1][s]
+                m.quads.append((a2, b2, c2, d2))
+        for ri in range(len(rings_c) - 1):  # side rims
+            for s_edge in (0, steps):
+                m.quads.append((grids[0][ri][s_edge], grids[1][ri][s_edge],
+                                grids[1][ri + 1][s_edge], grids[0][ri + 1][s_edge]))
+        for s in range(steps):  # top/bottom rims
+            m.quads.append((grids[0][0][s], grids[0][0][s + 1], grids[1][0][s + 1], grids[1][0][s]))
+            m.quads.append((grids[0][-1][s], grids[1][-1][s], grids[1][-1][s + 1], grids[0][-1][s + 1]))
+        return m
+
     for dx, nm, tilt in ((-0.11, "PlateR", -6), (0.11, "PlateL", 6)):
         eu = (-8, -dx * 60, tilt * 0.4)
+        # his right pec (x<0): arc 95..160 deg; his left pec: arc 20..85 deg
+        a0, a1 = (math.radians(95), math.radians(160)) if dx < 0 else (math.radians(20), math.radians(85))
+        add(plate_shell(nm, a0, a1), "vest_dark", rough=0.4, metal=0.4)
         for si, dy in enumerate((0.085, 0.0, -0.085)):
-            segp = bevel_box(f"{nm}Seg{si}", (0.19, 0.072, 0.040), P(spec, "vest_dark"),
-                             center=tuple(chest + np.array([dx, -0.06 + dy, 0.205])), euler=eu, seg=3, subdiv=1, inflate=1.04)
-            add(segp, "vest_dark", rough=0.4, metal=0.4)
-            trim = bevel_box(f"{nm}Trim{si}", (0.19, 0.013, 0.046), P(spec, "dark_metal"),
-                             center=tuple(chest + np.array([dx, -0.06 + dy + 0.040, 0.206])), euler=eu, seg=1, subdiv=0, inflate=1.02)
+            trim = bevel_box(f"{nm}Trim{si}", (0.175, 0.013, 0.046), P(spec, "dark_metal"),
+                             center=tuple(chest + np.array([dx, -0.06 + dy + 0.040, 0.205])), euler=eu, seg=1, subdiv=0, inflate=1.02)
             add(trim, "dark_metal", rough=0.45, metal=0.5)
-        pc = chest + np.array([dx, -0.06, 0.228])
+        pc = chest + np.array([dx, -0.06, 0.220])
         for ri, (rox, roy) in enumerate(((-0.075, 0.105), (0.075, 0.105), (-0.075, -0.105), (0.075, -0.105))):
             rivet(pc + np.array([rox, roy, 0]), f"{nm}Rivet{ri}", axis=(0, 0.14, 1))
         # stitched perimeter (double row) on the plate front face plane
         for row, (hw, hh_) in enumerate(((0.085, 0.105), (0.070, 0.090))):
-            zf = 0.228
+            zf = 0.220
             stitch_line(chest + np.array([dx - hw, -0.06 + hh_, zf]), chest + np.array([dx + hw, -0.06 + hh_, zf]),
                         6, f"St{nm}T{row}", mat="strap")
             stitch_line(chest + np.array([dx - hw, -0.06 - hh_, zf]), chest + np.array([dx + hw, -0.06 - hh_, zf]),

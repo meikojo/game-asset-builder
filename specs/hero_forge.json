@@ -4,55 +4,228 @@
   "notes": "Clean rebuild from scratch per user request (not a patch of hero_replica). A-pose bind, unarmed (exploded board shows no weapon), backpack + chest glow from board. Side/back measurements cross-checked with Flow refs hero_ref_side_a/back_a (same character design).",
   "height_m": 1.82,
   "quality": "standard",
-  "build": {"muscle": 1.22, "bulk": 1.06},
+  "build": {
+    "muscle": 1.22,
+    "bulk": 1.06
+  },
   "views": {
     "front": "refs_forge/forge_front.png",
     "side": "refs_forge/forge_side.png",
     "back": "refs_forge/forge_back.png"
   },
   "palette": {
-    "skin": [212, 150, 112],
-    "skin_shadow": [168, 112, 84],
-    "hair": [34, 28, 26],
-    "bandana": [178, 60, 52],
-    "vest": [84, 88, 104],
-    "vest_dark": [54, 58, 70],
-    "strap": [104, 94, 66],
-    "pants": [48, 50, 52],
-    "boot": [52, 44, 38],
-    "glove": [58, 50, 44],
-    "rifle": [128, 104, 168],
-    "rifle_dark": [52, 44, 66],
-    "glow": [170, 126, 205],
-    "glow_blue": [92, 205, 255],
-    "metal": [165, 170, 182],
-    "dark_metal": [48, 46, 52]
+    "skin": [
+      212,
+      150,
+      112
+    ],
+    "skin_shadow": [
+      168,
+      112,
+      84
+    ],
+    "hair": [
+      34,
+      28,
+      26
+    ],
+    "bandana": [
+      178,
+      60,
+      52
+    ],
+    "vest": [
+      84,
+      88,
+      104
+    ],
+    "vest_dark": [
+      54,
+      58,
+      70
+    ],
+    "strap": [
+      104,
+      94,
+      66
+    ],
+    "pants": [
+      48,
+      50,
+      52
+    ],
+    "boot": [
+      52,
+      44,
+      38
+    ],
+    "glove": [
+      58,
+      50,
+      44
+    ],
+    "rifle": [
+      128,
+      104,
+      168
+    ],
+    "rifle_dark": [
+      52,
+      44,
+      66
+    ],
+    "glow": [
+      170,
+      126,
+      205
+    ],
+    "glow_blue": [
+      92,
+      205,
+      255
+    ],
+    "metal": [
+      165,
+      170,
+      182
+    ],
+    "dark_metal": [
+      48,
+      46,
+      52
+    ]
   },
-  "detail": {"fingers": true, "finger_curl": 0.12, "weapon_detail": true, "thigh_strap": true, "boot_laces": true, "hair_strands": true},
-  "weapon": {"enabled": false},
+  "detail": {
+    "fingers": true,
+    "finger_curl": 0.45,
+    "weapon_detail": true,
+    "thigh_strap": true,
+    "boot_laces": true,
+    "hair_strands": true
+  },
+  "weapon": {
+    "enabled": false
+  },
   "joints": {
-    "pelvis": [0.0, 0.98, 0.0],
-    "chest": [0.0, 1.36, 0.02],
-    "neck": [0.0, 1.56, 0.01],
-    "head": [0.0, 1.70, 0.02],
-    "shoulder_r": [-0.24, 1.47, 0.01],
-    "elbow_r": [-0.34, 1.10, 0.03],
-    "wrist_r": [-0.40, 0.80, 0.04],
-    "shoulder_l": [0.24, 1.47, 0.01],
-    "elbow_l": [0.34, 1.10, 0.03],
-    "wrist_l": [0.40, 0.80, 0.04],
-    "hip_r": [-0.12, 0.96, 0.0],
-    "knee_r": [-0.17, 0.47, 0.02],
-    "ankle_r": [-0.20, 0.11, 0.0],
-    "hip_l": [0.12, 0.96, 0.0],
-    "knee_l": [0.17, 0.47, -0.01],
-    "ankle_l": [0.20, 0.11, -0.01]
+    "pelvis": [
+      0.0,
+      0.98,
+      0.0
+    ],
+    "chest": [
+      0.0,
+      1.36,
+      0.02
+    ],
+    "neck": [
+      0.0,
+      1.53,
+      0.01
+    ],
+    "head": [
+      0.0,
+      1.68,
+      0.02
+    ],
+    "shoulder_r": [
+      -0.24,
+      1.47,
+      0.01
+    ],
+    "elbow_r": [
+      -0.32,
+      1.12,
+      0.03
+    ],
+    "wrist_r": [
+      -0.35,
+      0.82,
+      0.04
+    ],
+    "shoulder_l": [
+      0.24,
+      1.47,
+      0.01
+    ],
+    "elbow_l": [
+      0.32,
+      1.12,
+      0.03
+    ],
+    "wrist_l": [
+      0.35,
+      0.82,
+      0.04
+    ],
+    "hip_r": [
+      -0.12,
+      0.96,
+      0.0
+    ],
+    "knee_r": [
+      -0.17,
+      0.47,
+      0.02
+    ],
+    "ankle_r": [
+      -0.2,
+      0.11,
+      0.0
+    ],
+    "hip_l": [
+      0.12,
+      0.96,
+      0.0
+    ],
+    "knee_l": [
+      0.17,
+      0.47,
+      -0.01
+    ],
+    "ankle_l": [
+      0.2,
+      0.11,
+      -0.01
+    ]
   },
-  "rifle": {"stock_end": [-0.32, 1.24, 0.32], "muzzle_end": [0.58, 0.92, 0.42], "length": 1.0},
-  "extras": {"bandana_tails_side": 1, "head_radius": 0.126, "head_height": 0.30, "backpack": true, "chest_glow": true},
+  "rifle": {
+    "stock_end": [
+      -0.32,
+      1.24,
+      0.32
+    ],
+    "muzzle_end": [
+      0.58,
+      0.92,
+      0.42
+    ],
+    "length": 1.0
+  },
+  "extras": {
+    "bandana_tails_side": 1,
+    "head_radius": 0.138,
+    "head_height": 0.3,
+    "backpack": true,
+    "chest_glow": true
+  },
   "assumptions": [
-    {"part": "weapon", "status": "inferred", "reason": "Exploded board shows the character unarmed; rifle exists in boards 1-2 and can be re-enabled via weapon.enabled", "needs_review": true},
-    {"part": "backpack", "status": "observed", "reason": "Backpack with glow strip visible in exploded breakdown (right side)", "needs_review": false},
-    {"part": "face_features", "status": "inferred", "reason": "Facial features are stylized masses placed by rule-of-thirds landmarks from the head close-up board", "needs_review": false}
+    {
+      "part": "weapon",
+      "status": "inferred",
+      "reason": "Exploded board shows the character unarmed; rifle exists in boards 1-2 and can be re-enabled via weapon.enabled",
+      "needs_review": true
+    },
+    {
+      "part": "backpack",
+      "status": "observed",
+      "reason": "Backpack with glow strip visible in exploded breakdown (right side)",
+      "needs_review": false
+    },
+    {
+      "part": "face_features",
+      "status": "inferred",
+      "reason": "Facial features are stylized masses placed by rule-of-thirds landmarks from the head close-up board",
+      "needs_review": false
+    }
   ]
 }
